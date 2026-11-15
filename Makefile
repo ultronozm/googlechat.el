@@ -2,7 +2,7 @@ EMACS ?= emacs
 EMACSFLAGS ?= -Q --batch
 DEPS ?=
 LOAD_PATH = -L . $(foreach dir,$(DEPS),-L $(dir))
-SOURCES = googlechat-auth.el googlechat.el googlechat-transient.el
+SOURCES = googlechat-auth.el googlechat.el googlechat-transient.el googlechat-attention.el
 
 .PHONY: check compile test clean
 

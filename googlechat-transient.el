@@ -40,6 +40,8 @@
      :inapt-if-not (lambda () (alist-get 'attachment (googlechat--message-at-point t))))]
    ["Navigation"
     ("l" "Conversation list" googlechat)
+    ("n" "Next unread chat" googlechat-attention-jump)
+    ("j" "Choose chat…" googlechat-attention-choose)
     ("g" "Refresh messages" googlechat-refresh :if-derived googlechat-mode)
     ("g" "Refresh list" googlechat-list-refresh :if-derived googlechat-list-mode)
     ("p" "Older messages" googlechat-load-older :if-derived googlechat-mode

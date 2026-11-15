@@ -23,6 +23,7 @@
 
 (require 'ert)
 (require 'googlechat)
+(require 'googlechat-attention)
 
 (defmacro googlechat-test--private (&rest body)
   "Run BODY with isolated credentials and preferences."
@@ -50,6 +51,102 @@
     (text . ,(or text (format "message %s" number)))
     (sender . ((name . "users/test") (displayName . "Test sender")))
     (thread . ((name . "spaces/test/threads/topic")))))
+
+(defmacro googlechat-test--attention (names &rest body)
+  "Run BODY with chat buffers bound to NAMES and isolated unread state."
+  (declare (indent 1))
+  (let ((buffers (make-symbol "buffers")))
+    `(googlechat-test--private
+       (let* ((tracking-buffers nil)
+              (tracking-mode-line-buffers "")
+              (googlechat-attention--pending nil)
+              (googlechat-attention-mode nil)
+              (googlechat--self "users/me")
+              (,buffers (mapcar (lambda (_name)
+                                  (let ((buffer (generate-new-buffer " *chat-attention-test*")))
+                                    (with-current-buffer buffer
+                                      (googlechat-mode)
+                                      (setq googlechat--space '((name . "spaces/test"))))
+                                    buffer))
+                                ',names)))
+         (unwind-protect
+             (cl-destructuring-bind ,names ,buffers
+               (googlechat-attention-mode 1)
+               ,@body)
+           (googlechat-attention-mode -1)
+           (mapc (lambda (buffer) (when (buffer-live-p buffer) (kill-buffer buffer))) ,buffers))))))
+
+(ert-deftest googlechat-attention-tracks-new-incoming-chats-in-arrival-order ()
+  (googlechat-test--attention (first second)
+    (with-current-buffer first
+      (googlechat--merge (list (googlechat-test--message 1)) t)
+      (let ((own (copy-tree (googlechat-test--message 2))))
+        (setf (alist-get 'sender own) '((name . "users/me")))
+        (googlechat--merge (list own)))
+      (should-not googlechat-attention--pending)
+      (googlechat--merge (list (googlechat-test--message 3))))
+    (with-current-buffer second (googlechat--merge (list (googlechat-test--message 4))))
+    (with-current-buffer first (googlechat--merge (list (googlechat-test--message 5))))
+    (should (equal googlechat-attention--pending (list first second)))
+    (should (equal (substring-no-properties googlechat-attention--indicator) " GC:2"))))
+
+(ert-deftest googlechat-attention-jump-and-prefix-selection ()
+  (googlechat-test--attention (first second quiet)
+    (with-current-buffer first (googlechat--merge (list (googlechat-test--message 1))))
+    (with-current-buffer second (googlechat--merge (list (googlechat-test--message 2))))
+    (let (visited)
+      (cl-letf (((symbol-function 'pop-to-buffer)
+                 (lambda (buffer &rest _) (setq visited buffer))))
+        (googlechat-attention-jump)
+        (should (eq visited first))
+        (should (equal googlechat-attention--pending (list second)))
+        (cl-letf (((symbol-function 'completing-read)
+                   (lambda (_prompt table &rest _)
+                     (let ((names (all-completions "" table)))
+                       (should (equal (car names) (buffer-name second)))
+                       (should (member (buffer-name first) names))
+                       (should (member (buffer-name quiet) names))
+                       (should (= (length names) 3)))
+                     (buffer-name quiet))))
+          (googlechat-attention-jump '(4)))
+        (should (eq visited quiet))
+        (should (equal googlechat-attention--pending (list second)))
+        (googlechat-attention-jump)
+        (should (eq visited second))
+        (should-not googlechat-attention--pending)
+        (should (equal googlechat-attention--indicator ""))))))
+
+(ert-deftest googlechat-attention-survives-renaming-and-clears-on-visit-or-kill ()
+  (googlechat-test--attention (first second)
+    (with-current-buffer first
+      (googlechat--merge (list (googlechat-test--message 1)))
+      (rename-buffer (generate-new-buffer-name " *renamed-chat-attention-test*")))
+    (with-current-buffer second (googlechat--merge (list (googlechat-test--message 2))))
+    (should (equal googlechat-attention--pending (list first second)))
+    (save-window-excursion
+      (switch-to-buffer first)
+      (run-hooks 'post-command-hook)
+      (should (equal googlechat-attention--pending (list second))))
+    (kill-buffer second)
+    (should-not googlechat-attention--pending)
+    (should (equal googlechat-attention--indicator ""))))
+
+(ert-deftest googlechat-attention-jump-reuses-an-existing-tab ()
+  (googlechat-test--attention (first second)
+    (let ((tab-bar-mode t))
+      (save-window-excursion
+        (unwind-protect
+            (progn
+              (switch-to-buffer first)
+              (tab-bar-new-tab)
+              (switch-to-buffer second)
+              (with-current-buffer first (googlechat--merge (list (googlechat-test--message 1))))
+              (let ((tabs (length (tab-bar-tabs))))
+                (googlechat-attention-jump)
+                (should (eq (window-buffer (selected-window)) first))
+                (should (= (length (tab-bar-tabs)) tabs))
+                (should-not googlechat-attention--pending)))
+          (tab-bar-close-other-tabs))))))
 
 (ert-deftest googlechat-conversation-names-survive-async-member-responses ()
   (googlechat-test--private

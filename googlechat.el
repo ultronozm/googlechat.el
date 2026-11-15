@@ -46,6 +46,10 @@
 (declare-function mailcap-file-name-to-mime-type "mailcap")
 (declare-function dired-jump "dired" (&optional other-window file-name))
 
+(autoload 'googlechat-attention-jump "googlechat-attention" nil t)
+(autoload 'googlechat-attention-choose "googlechat-attention" nil t)
+(autoload 'googlechat-attention-mode "googlechat-attention" nil t)
+
 (defcustom googlechat-poll-interval 2
   "Seconds between refreshes of open conversations.
 Errors increase the delay, up to two minutes.  Killing a buffer stops its poll."
@@ -388,6 +392,10 @@ downloads a file, C-c C-f uploads, and C-c C-o opens the web conversation.
      (alist-get 'attachment (googlechat--message-at-point t))]
     "--"
     ["Conversation list" googlechat t]
+    ["Next unread chat" googlechat-attention-jump t]
+    ["Choose chat…" googlechat-attention-choose t]
+    ["Attention indicator" googlechat-attention-mode
+     :style toggle :selected (bound-and-true-p googlechat-attention-mode)]
     ["Open conversation" googlechat-list-open
      :visible (derived-mode-p 'googlechat-list-mode)
      :active (googlechat--current-conversation)]
@@ -525,7 +533,10 @@ Input, point, and the user's undo history are preserved by LUI."
                                  (lambda () (equal (get-text-property (point) 'googlechat-id) id)))
                   (lui-insert-with-text-properties
                    (googlechat--format-message message)
-                   'googlechat-id id 'not-tracked-p historical)
+                   'googlechat-id id
+                   'not-tracked-p (or historical (alist-get 'deleteTime message)
+                                      (equal (alist-get 'name (alist-get 'sender message))
+                                             googlechat--self)))
                   (when (and (not historical)
                              (not (alist-get 'deleteTime message))
                              (not (equal (alist-get 'name (alist-get 'sender message))

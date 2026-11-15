@@ -13,8 +13,9 @@ needed.  Run =M-x googlechat= to begin.
 
 Requires Emacs 29.1 or later, curl, Circe 2.14 (for LUI), oauth2 0.19,
 plz 0.9, and Transient 0.8 or later.  Install these dependencies with
-your package manager.  Keep all three library files together:
-=googlechat.el=, =googlechat-auth.el=, and =googlechat-transient.el=.
+your package manager.  Keep the package's library files together:
+=googlechat.el=, =googlechat-auth.el=, =googlechat-transient.el=, and
+=googlechat-attention.el=.
 
 For a local checkout:
 
@@ -154,6 +155,46 @@ New-message gaps are paginated and messages are deduplicated by their
 Google resource names.  A failed send retains its draft.  Killing a
 chat buffer stops its polling; =M-x googlechat-disconnect= stops all chat
 polling while retaining buffers and drafts.  Refresh a chat to resume.
+
+* Attention indicator and jumping to chats
+
+Enable a separate, quiet =GC:n= indicator alongside other mode-line
+indicators:
+
+#+begin_src emacs-lisp
+(use-package googlechat-attention
+  :ensure nil
+  :after googlechat
+  :demand t
+  :bind ("C-z j" . googlechat-attention-jump)
+  :config
+  (googlechat-attention-mode 1))
+#+end_src
+
+- =C-z j= visits the oldest chat buffer with new incoming messages.
+- =C-u C-z j= chooses from all open chat buffers, with unread chats first.
+- Click =GC:n= to open the same chooser.
+
+The count is the number of chat buffers needing attention, including
+thread views.  Initial and older history, duplicates, edits, deleted
+messages, and your own messages do not create unread activity.
+Visiting a chat acknowledges it; LUI also clears activity for visible
+chat buffers.  Killing a chat removes it from the indicator.
+The indicator disappears when there are no unread chats.
+
+Navigation reuses an existing window or tab in the current frame.
+=googlechat-attention-display-buffer-action= controls this, and
+=googlechat-attention-before-jump-hook= can activate a workspace first.
+The same navigation commands are in the menu bar and Transient menu.
+
+This uses LUI's existing =tracking.el= activity hooks.  While enabled,
+it replaces Google Chat's verbose tracking names with the compact badge;
+tracking displays for other modes and the shared unread queue remain
+available.  There are no package-defined global key bindings, sounds,
+or desktop popups.
+
+This currently covers open chat buffers only.  It does not implement
+background monitoring of unopened conversations.
 
 * Notifications
 
