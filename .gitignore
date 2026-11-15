@@ -1,0 +1,10 @@
+*.elc
+*~
+*.~undo-tree
+dist/
+.cask/
+.eask/
+.eldev/
+.keg/
+.run/
+.tmp/

@@ -1,0 +1,223 @@
+#+title: googlechat.el: Google Chat in Emacs
+#+author: Paul D. Nelson
+
+* Overview
+
+=googlechat= connects to Google Chat using its official API and a native
+LUI interface.  It provides a conversation list, messages and thread
+replies, file uploads and downloads, local favorites and names, a menu
+bar, and a Transient command menu.  No Matrix homeserver or bridge is
+needed.  Run =M-x googlechat= to begin.
+
+* Installation
+
+Requires Emacs 29.1 or later, curl, Circe 2.14 (for LUI), oauth2 0.19,
+plz 0.9, and Transient 0.8 or later.  Install these dependencies with
+your package manager.  Keep all three library files together:
+=googlechat.el=, =googlechat-auth.el=, and =googlechat-transient.el=.
+
+For a local checkout:
+
+#+begin_src emacs-lisp
+(use-package googlechat
+  :ensure nil
+  :load-path "~/work/googlechat.el"
+  :commands (googlechat googlechat-menu googlechat-login googlechat-setup))
+#+end_src
+
+Authorization setup is described below and is also available through
+=M-x googlechat-setup=.  Each user currently supplies their own Google
+Cloud project and Desktop OAuth client.  No client credentials are
+bundled with the package.
+
+* What the app consists of
+
+The running client is Emacs: =googlechat.el= supplies the LUI interface
+and Chat API requests, while =googlechat-auth.el= manages browser login
+and OAuth tokens.  Circe supplies LUI, =oauth2= supplies token exchange,
+and =plz= uses curl for asynchronous HTTPS requests.  Open conversation
+buffers poll Google every two seconds.  Messages are held in those
+buffers, without a separate local conversation database.
+
+The Google Cloud project holds configuration: the enabled Chat API,
+OAuth client identity, consent/test-user settings, and Chat app name
+and avatar.  It does not host any of our code or require a deployed
+server.  Interactive bot features are disabled.  Google displays the
+app name beside messages sent through the user-authenticated API.
+
+* Google setup
+
+=M-x googlechat-setup= opens instructions and links in Emacs.  In a Google
+Cloud project, enable Google Chat API, configure Google Auth Platform,
+and create an OAuth client of type =Desktop app=.  This is a credential
+type, not a program to install.  Download its JSON and import it with
+=M-x googlechat-import-client=.  If you saved the client ID and secret
+separately, =M-x googlechat-set-client= prompts for them locally, hiding
+the secret.  For a personal account, choose an
+External audience and add yourself as a test user while the project is
+in Testing.
+
+Alternatively, keep just these two credentials in
+=~/.config/googlechat/client.json.gpg=.  Open that file in Emacs and save
+the following JSON using its normal GPG encryption support:
+
+#+begin_src json
+{
+  "installed": {
+    "client_id": "YOUR_CLIENT_ID.apps.googleusercontent.com",
+    "client_secret": "YOUR_CLIENT_SECRET"
+  }
+}
+#+end_src
+
+This encrypted file takes precedence over =client.json=.  The client
+decrypts it in memory and reuses the result until the file changes.
+When using it, edit that file directly to change the credentials.
+
+For sending, also complete the Google Chat API Configuration page:
+choose the app name, avatar URL and description, and leave interactive
+features disabled.  Read-only user access no longer needs that Chat app
+configuration.  See Google's [[https://developers.google.com/workspace/chat/configure-chat-api][configuration guide]] and [[https://developers.google.com/identity/protocols/oauth2/native-app][desktop OAuth guide]].
+
+Run =M-x googlechat-login= and approve access in the browser.  Emacs
+receives the callback on a temporary =127.0.0.1= listener using PKCE and
+state validation; no authorization code or cookies need to be copied.
+=C-u M-x googlechat-login= requests read-only access for an initial API
+test.  Google or a Workspace administrator can restrict API access;
+account eligibility must be checked with a real login.  Testing-mode
+refresh tokens can expire after seven days.
+
+Client credentials, refresh tokens, and local conversation preferences
+are saved under =~/.config/googlechat/= (or =$XDG_CONFIG_HOME/googlechat/=),
+outside this repository.  The directory is mode 0700 and files are mode
+0600.  Tokens are stored without GPG encryption and refreshed using
+=oauth2.el=; that avoids passphrase prompts during background polling.
+
+* Using the client
+
+In the conversation list, =RET= opens a conversation, =f= marks a local
+favorite, =r= assigns a local name, and =g= refreshes.  Favorites appear
+first.  No invitations need to be accepted through Matrix.
+
+=C-c C-m= opens a Transient command menu in either view; =?= also opens
+it from the conversation list.  It is available through =M-x googlechat-menu=
+and the menu bar's =Google Chat → Command menu…= entry.  The menu groups
+message actions, navigation, conversation preferences, and connection
+commands.  Unavailable message actions are dimmed; put point on a message
+to reply or download its attachments.  Press =q= or =C-g= to close the menu.
+Transient is loaded only when the menu is first opened.
+The standard =Google Chat= menu also lists the commands directly, with
+unavailable actions disabled and a checkmark for the current favorite.
+
+In a conversation:
+
+| Key       | Action                                     |
+|-----------+--------------------------------------------|
+| =RET=     | Send, or activate a button at point         |
+| =C-c C-c= | Send the current draft                     |
+| =C-j=     | Insert a newline in the draft               |
+| =C-c C-r= | Reply to the message at point in its thread |
+| =C-c C-p= | Load older messages                        |
+| =C-c C-g= | Refresh                                    |
+| =C-c C-d= | Download a file from the message at point   |
+| =C-c C-f= | Upload and send a file                     |
+| =C-c C-o= | Open the conversation in the browser        |
+| =C-c C-l= | Return to the conversation list             |
+| =C-c C-m= | Show the command menu                       |
+
+Outgoing messages explicitly use Google's Chat markup syntax rather
+than inheriting a Markdown default from the Cloud project.  Single
+newlines and runs of blank lines are sent unchanged.
+
+File names in messages are also download buttons.  Uploaded Chat files
+use the authenticated media API; Drive attachments open in the browser.
+Set =googlechat-download-action= to choose what happens after saving:
+
+#+begin_src emacs-lisp
+(setopt googlechat-download-action 'visit-directory)
+#+end_src
+
+=visit-directory= reveals the saved file in Dired.  =visit-file= opens it
+in Emacs, and =nil= (the default) only saves it.  A custom function receives
+the absolute filename.  No extra confirmation is requested for this
+action.  Drive links open in the browser and do not use this option.
+
+Use =C-c C-r= on a message to open its thread, or choose the reply action
+from either command menu.  Messages omit repeated thread links.
+The first version shows plain text and file buttons;
+cards, reactions, inline image previews and server read receipts are
+not implemented.  Recent edits and deletions are refreshed with the
+latest page of messages.  Older history is loaded on demand.
+
+Open chat buffers poll every two seconds, backing off after errors.
+New-message gaps are paginated and messages are deduplicated by their
+Google resource names.  A failed send retains its draft.  Killing a
+chat buffer stops its polling; =M-x googlechat-disconnect= stops all chat
+polling while retaining buffers and drafts.  Refresh a chat to resume.
+
+* Notifications
+
+LUI provides unread-buffer tracking.  Desktop notifications are optional;
+the package does not select a platform-specific notification service.
+
+=googlechat-message-received-hook= receives one argument: the original
+Chat API message alist.  It runs in the conversation buffer after a new
+incoming message is displayed.  Initial and older history, duplicates,
+edits, deletions, and messages from the signed-in user are excluded.
+A hook error is reported without stopping message delivery or polling.
+The hook runs per conversation buffer; integrations can deduplicate by
+the message's =name= when displaying the same thread in multiple views.
+
+For example, with Emacs's standard notification interface:
+
+#+begin_src emacs-lisp
+(defun my-googlechat-notify (message)
+  (unless (get-buffer-window (current-buffer) 'visible)
+    (require 'notifications)
+    (notifications-notify
+     :title (buffer-name)
+     :body (or (alist-get 'text message) "File attachment")
+     :app-name "Google Chat")))
+
+(add-hook 'googlechat-message-received-hook #'my-googlechat-notify)
+#+end_src
+
+The hook can also use a different backend, such as =knockknock=.  For
+quiet alerts, keep the visible-buffer check and replace the notification
+call with:
+
+#+begin_src emacs-lisp
+(require 'knockknock)
+(knockknock-notify
+ :title (buffer-name)
+ :message (truncate-string-to-width
+           (or (alist-get 'text message) "File attachment") 200 nil nil "…")
+ :icon "nf-md-chat"
+ :duration 5)
+#+end_src
+
+Neither example is enabled automatically.  A useful next step for
+regular use is background monitoring of explicitly followed conversations,
+independent of their buffers, with unread indicators separated from
+sound and popup preferences.
+
+Only open conversation buffers are polled.  This is not an account-wide
+background notification service: unopened conversations do not produce
+alerts, and stopping polling stops new-message discovery.
+
+* Development
+
+=make check= byte-compiles the libraries and runs the offline ERT tests.
+Pass dependency directories in =DEPS=, for example:
+
+#+begin_src sh
+make check DEPS="$HOME/.emacs.d/elpaca/builds/circe $HOME/.emacs.d/elpaca/builds/oauth2 $HOME/.emacs.d/elpaca/builds/plz"
+#+end_src
+
+The checks use isolated credential files, mocked Chat API responses, and
+a real loopback OAuth callback.  They do not send any real messages.
+=make clean= removes compiled files.  Set =EMACS= to choose an executable.
+
+* License
+
+GNU GPL version 3 or later; see [[file:COPYING][COPYING]].
