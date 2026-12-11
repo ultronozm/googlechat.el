@@ -1,5 +1,4 @@
-;;; -*- lexical-binding: t; -*-
-;;; googlechat-attention.el --- Google Chat unread indicator and navigation
+;;; googlechat-attention.el --- Google Chat unread indicator and navigation  -*- lexical-binding: t; -*-
 
 ;; Copyright (C) 2026  Paul D. Nelson
 
@@ -20,6 +19,7 @@
 ;; along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 ;;; Commentary:
+
 ;; Enable googlechat-attention-mode for a separate GC:n indicator.
 ;; googlechat-attention-jump visits the oldest unread chat; with a prefix
 ;; argument it offers all open chats, with unread chats first.

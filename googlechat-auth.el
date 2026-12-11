@@ -1,5 +1,4 @@
-;;; -*- lexical-binding: t; -*-
-;;; googlechat-auth.el --- Google Chat desktop authorization
+;;; googlechat-auth.el --- Google Chat desktop authorization  -*- lexical-binding: t; -*-
 
 ;; Copyright (C) 2026  Paul D. Nelson
 
@@ -20,6 +19,7 @@
 ;; along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 ;;; Commentary:
+
 ;; Browser authorization with a temporary loopback callback and PKCE.
 ;; oauth2.el handles token exchange.  This client keeps its own private
 ;; JSON token cache, so background refresh does not require a GPG prompt.

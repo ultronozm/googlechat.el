@@ -1,5 +1,4 @@
-;;; -*- lexical-binding: t; -*-
-;;; googlechat-transient.el --- Command menu for Google Chat
+;;; googlechat-transient.el --- Command menu for Google Chat  -*- lexical-binding: t; -*-
 
 ;; Copyright (C) 2026  Paul D. Nelson
 
@@ -20,6 +19,7 @@
 ;; along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 ;;; Commentary:
+
 ;; Loaded on demand by googlechat-menu.  Suffixes use the existing chat
 ;; commands; context predicates keep unavailable actions visible but dim.
 

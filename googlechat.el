@@ -1,5 +1,4 @@
-;;; -*- lexical-binding: t; -*-
-;;; googlechat.el --- Google Chat with a native LUI interface
+;;; googlechat.el --- Google Chat with a native LUI interface  -*- lexical-binding: t; -*-
 
 ;; Copyright (C) 2026  Paul D. Nelson
 
@@ -24,10 +23,19 @@
 ;; along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 ;;; Commentary:
-;; Run M-x googlechat.  First configure a Google OAuth Desktop app with
-;; M-x googlechat-setup.  Chat buffers use LUI; C-c C-c sends, C-j inserts
-;; a newline, C-c C-r replies in a thread, and C-c C-d downloads a file.
-;; Open chat buffers poll the official API.  No Matrix server is needed.
+
+;; A Google Chat client that talks to the official Chat API directly;
+;; no Matrix homeserver or bridge is needed.
+;;
+;; Run `googlechat-setup' once for instructions on creating a Google
+;; OAuth client of type "Desktop app", then `googlechat-login' to
+;; authorize, and `googlechat' to list conversations.  Chat buffers use
+;; LUI (from Circe): C-c C-c sends, C-j inserts a newline, C-c C-r
+;; replies in a thread, C-c C-f uploads a file, C-c C-d downloads one,
+;; and C-c C-m opens a Transient menu of all commands.
+;;
+;; Open chat buffers poll the API; `googlechat-disconnect' stops
+;; polling.  See googlechat-attention.el for an unread indicator.
 
 ;;; Code:
 
@@ -350,7 +358,7 @@ ELSE receives an error string; ACCUMULATED contains previous pages."
     (define-key map (kbd "RET") #'googlechat-send-input)
     (define-key map (kbd "C-c C-c") #'googlechat-send-draft)
     (define-key map (kbd "C-j") #'newline)
-    (define-key map (kbd "C-c C-g") #'googlechat-refresh)
+    (define-key map (kbd "C-c C-n") #'googlechat-refresh)
     (define-key map (kbd "C-c C-p") #'googlechat-load-older)
     (define-key map (kbd "C-c C-r") #'googlechat-reply)
     (define-key map (kbd "C-c C-d") #'googlechat-download-file)

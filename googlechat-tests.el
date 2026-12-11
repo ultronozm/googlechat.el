@@ -1,5 +1,4 @@
-;;; -*- lexical-binding: t; -*-
-;;; googlechat-tests.el --- Tests for native Google Chat
+;;; googlechat-tests.el --- Tests for native Google Chat  -*- lexical-binding: t; -*-
 
 ;; Copyright (C) 2026  Paul D. Nelson
 

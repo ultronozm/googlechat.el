@@ -12,19 +12,20 @@ needed.  Run =M-x googlechat= to begin.
 * Installation
 
 Requires Emacs 29.1 or later, curl, Circe 2.14 (for LUI), oauth2 0.19,
-plz 0.9, and Transient 0.8 or later.  Install these dependencies with
-your package manager.  Keep the package's library files together:
-=googlechat.el=, =googlechat-auth.el=, =googlechat-transient.el=, and
-=googlechat-attention.el=.
-
-For a local checkout:
+plz 0.9, and Transient 0.8 or later.  Install =googlechat= from this
+repository with your preferred package manager (=package-vc-install=,
+straight, Elpaca, ...), which should also install the dependencies.
+For example, with Elpaca:
 
 #+begin_src emacs-lisp
 (use-package googlechat
-  :ensure nil
-  :load-path "~/work/googlechat.el"
-  :commands (googlechat googlechat-menu googlechat-login googlechat-setup))
+  :ensure (:host github :repo "ultronozm/googlechat.el")
+  :defer t)
 #+end_src
+
+To use a checkout directly, put it on your =load-path= and keep the
+library files together: =googlechat.el=, =googlechat-auth.el=,
+=googlechat-transient.el=, and =googlechat-attention.el=.
 
 Authorization setup is described below and is also available through
 =M-x googlechat-setup=.  Each user currently supplies their own Google
@@ -112,16 +113,16 @@ unavailable actions disabled and a checkmark for the current favorite.
 
 In a conversation:
 
-| Key       | Action                                     |
-|-----------+--------------------------------------------|
+| Key       | Action                                      |
+|-----------+---------------------------------------------|
 | =RET=     | Send, or activate a button at point         |
-| =C-c C-c= | Send the current draft                     |
+| =C-c C-c= | Send the current draft                      |
 | =C-j=     | Insert a newline in the draft               |
 | =C-c C-r= | Reply to the message at point in its thread |
-| =C-c C-p= | Load older messages                        |
-| =C-c C-g= | Refresh                                    |
+| =C-c C-p= | Load older messages                         |
+| =C-c C-n= | Refresh, fetching new messages              |
 | =C-c C-d= | Download a file from the message at point   |
-| =C-c C-f= | Upload and send a file                     |
+| =C-c C-f= | Upload and send a file                      |
 | =C-c C-o= | Open the conversation in the browser        |
 | =C-c C-l= | Return to the conversation list             |
 | =C-c C-m= | Show the command menu                       |
